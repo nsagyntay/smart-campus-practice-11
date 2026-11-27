@@ -9,6 +9,7 @@ import { RoomInfo } from '@/components/RoomInfo';
 import { AvailabilityForm } from '@/components/AvailabilityForm';
 import { AvailabilityResult } from '@/components/AvailabilityResult';
 import { Timeline } from '@/components/Timeline';
+import { ExplanationInput } from '@/lib/mockLlm';
 
 function App() {
   const [roomId, setRoomId] = useState(sampleRooms[0].id);
@@ -16,6 +17,8 @@ function App() {
   const [endStr, setEndStr] = useState('');
   const [currentStr, setCurrentStr] = useState('600');
   const [result, setResult] = useState<CheckResult | null>(null);
+  const [explanationInput, setExplanationInput] =
+  useState<ExplanationInput | undefined>(undefined);
 
   const [minCapacity, setMinCapacity] = useState(0);
   const [requiredEquipment, setRequiredEquipment] = useState<string[]>([]);
@@ -48,10 +51,30 @@ function App() {
     setResult(null);
   }
 
-  function handleCheck() {
-    if (!room) return;
-    setResult(checkAvailability(room, Number(startStr), Number(endStr), Number(currentStr)));
-  }
+function handleCheck() {
+  if (!room) return;
+
+  const start = startNum ?? NaN;
+  const end = endNum ?? NaN;
+  const current = currentNum ?? NaN;
+
+  const checked = checkAvailability(
+    room,
+    start,
+    end,
+    current
+  );
+
+  setResult(checked);
+
+  setExplanationInput({
+    roomLabel: room.name,
+    start,
+    end,
+    available: checked.available,
+    reason: checked.available ? 'available' : checked.reason
+  });
+}
 
   function handleReset() {
     setStartStr('');
@@ -120,7 +143,12 @@ function App() {
               <>
                 <RoomInfo room={room} />
 
-                {result && <AvailabilityResult result={result} />}
+                {result && (
+  <AvailabilityResult
+    result={result}
+    explanationInput={explanationInput}
+  />
+)}
 
                 <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
                   <h3 className="mb-3 text-xs font-bold uppercase tracking-wide text-slate-400">
